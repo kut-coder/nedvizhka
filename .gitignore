@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+.local-password
+.dev-sha
+worker/.dev.vars
+worker/node_modules/
+worker/.wrangler/
+__pycache__/
+*.pyc

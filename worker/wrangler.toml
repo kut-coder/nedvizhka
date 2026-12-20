@@ -1,0 +1,9 @@
+name = "nedvizhka-api"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GITHUB_OWNER = "YOUR_GITHUB_LOGIN"
+GITHUB_REPO = "YOUR_REPO_NAME"
+GITHUB_PATH = "data.json"
+GITHUB_BRANCH = "main"

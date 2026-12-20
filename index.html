@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c2a26">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Недвижка">
+  <title>Расходы на недвижимость</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="brand">
+        <img src="icons/icon.svg" alt="">
+        <div>
+          <strong>Недвижка</strong>
+          <span>учёт расходов</span>
+        </div>
+      </div>
+      <nav class="rail-nav" aria-label="Разделы">
+        <button type="button" data-screen="objects" class="is-active">Объекты</button>
+        <button type="button" data-screen="journal">Журнал</button>
+        <button type="button" data-screen="summary">Сводка</button>
+        <button type="button" data-screen="more">Ещё</button>
+      </nav>
+    </aside>
+
+    <div class="workspace">
+      <header class="top">
+        <div>
+          <p class="eyebrow" id="syncLabel">Загрузка…</p>
+          <h1 id="screenTitle">Объекты</h1>
+        </div>
+        <button type="button" class="btn primary" id="addExpenseBtn">Расход</button>
+      </header>
+
+      <main>
+        <section id="screen-objects" class="screen is-active"></section>
+        <section id="screen-journal" class="screen" hidden></section>
+        <section id="screen-summary" class="screen" hidden></section>
+        <section id="screen-more" class="screen" hidden></section>
+      </main>
+    </div>
+  </div>
+
+  <nav class="tabbar" aria-label="Разделы">
+    <button type="button" data-screen="objects" class="is-active">Объекты</button>
+    <button type="button" data-screen="journal">Журнал</button>
+    <button type="button" data-screen="summary">Сводка</button>
+    <button type="button" data-screen="more">Ещё</button>
+  </nav>
+
+  <dialog id="expenseDialog">
+    <form method="dialog" id="expenseForm" class="sheet">
+      <h2 id="expenseTitle">Новый расход</h2>
+      <input type="hidden" name="recordId">
+      <label>Дата <input name="date" type="date" required></label>
+      <label>Сумма, ₽ <input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+      <label>Объект <select name="objectId" required></select></label>
+      <label>Вид расхода <select name="type" required></select></label>
+      <label>Категория <select name="category" required></select></label>
+      <label>Комментарий <input name="comment" type="text" maxlength="120" placeholder="По желанию"></label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="expenseDialog">Отмена</button>
+        <button type="submit" class="btn primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="objectDialog">
+    <form method="dialog" id="objectForm" class="sheet">
+      <h2 id="objectTitle">Новый объект</h2>
+      <input type="hidden" name="recordId">
+      <label>Название <input name="name" type="text" maxlength="80" required placeholder="Квартира на севере"></label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="objectDialog">Отмена</button>
+        <button type="submit" class="btn primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="passwordDialog">
+    <form method="dialog" id="passwordForm" class="sheet">
+      <h2>Пароль для записи</h2>
+      <p class="muted">Смотреть цифры можно без пароля. Чтобы добавить или изменить расход, введите пароль приложения.</p>
+      <label>Пароль <input name="password" type="password" autocomplete="current-password" required></label>
+      <label class="check"><input name="remember" type="checkbox" checked> Запомнить на этом устройстве</label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="passwordDialog">Отмена</button>
+        <button type="submit" class="btn primary">Продолжить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status"></div>
+
+  <script src="config.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
