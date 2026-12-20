@@ -24,6 +24,14 @@ python dev_server.py
 Откройте http://127.0.0.1:8765  
 Пароль для записи в локальной проверке: `1234`
 
+## Опубликованный сервис
+
+- Приложение: https://kut-coder.github.io/nedvizhka/
+- Репозиторий: https://github.com/kut-coder/nedvizhka
+- Сервер записи: https://nedvizhka-api.nedvizhka-ku.workers.dev
+
+Смотреть цифры можно сразу. Чтобы сохранять расходы с телефона и компьютера, в Cloudflare должен быть секрет `GITHUB_TOKEN`: fine-grained token с правом Contents Read and write только на репозиторий `nedvizhka`.
+
 ## Публикация
 
 1. Создайте репозиторий на GitHub и загрузите файлы приложения. Файл `data.json` должен быть в корне.
@@ -40,17 +48,9 @@ npx wrangler secret put GITHUB_TOKEN
 npx wrangler deploy
 ```
 
-7. Скопируйте адрес Worker вида `https://nedvizhka-api.<аккаунт>.workers.dev` в `config.js`:
+7. Скопируйте адрес Worker в `config.js` и залейте файл на GitHub.
 
-```js
-window.APP_CONFIG = {
-  apiUrl: "https://nedvizhka-api.example.workers.dev"
-};
-```
-
-8. Залейте обновлённый `config.js` на GitHub. После этого телефон и компьютер будут видеть одни данные.
-
-Токен GitHub вводится только в Cloudflare, не в приложении. Пароль приложения задаёте вы на шаге `APP_PASSWORD`.
+Токен GitHub вводится только в Cloudflare, не в приложении.
 
 ## Установка на телефон
 

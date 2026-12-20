@@ -35,16 +35,20 @@ function contentsUrl(env) {
 }
 
 async function readGithub(env) {
-  const response = await fetch(contentsUrl(env), { headers: githubHeaders(env) });
-  if (response.status === 404) {
-    return { sha: "", data: null };
+  if (env.GITHUB_TOKEN) {
+    const response = await fetch(contentsUrl(env), { headers: githubHeaders(env) });
+    if (response.status === 404) return { sha: "", data: null };
+    if (!response.ok) throw new Error(`GitHub read failed: ${response.status}`);
+    const payload = await response.json();
+    const text = decodeURIComponent(escape(atob(payload.content.replace(/\n/g, ""))));
+    return { sha: payload.sha, data: JSON.parse(text) };
   }
-  if (!response.ok) {
-    throw new Error(`GitHub read failed: ${response.status}`);
-  }
-  const payload = await response.json();
-  const text = decodeURIComponent(escape(atob(payload.content.replace(/\n/g, ""))));
-  return { sha: payload.sha, data: JSON.parse(text) };
+
+  const rawUrl = `https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/${env.GITHUB_BRANCH || "main"}/${env.GITHUB_PATH || "data.json"}`;
+  const response = await fetch(rawUrl, { headers: { "User-Agent": "nedvizhka-api" } });
+  if (response.status === 404) return { sha: "", data: null };
+  if (!response.ok) throw new Error(`GitHub read failed: ${response.status}`);
+  return { sha: "", data: await response.json() };
 }
 
 async function writeGithub(env, data, sha) {
