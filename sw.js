@@ -1,4 +1,4 @@
-const CACHE = "nedvizhka-v2";
+const CACHE = "nedvizhka-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.pathname.endsWith("/data.json") || url.pathname.includes("/api/") || url.pathname.endsWith("/data")) {
+  if (url.pathname.endsWith("/data.json") || url.pathname.endsWith("/config.js") || url.pathname.includes("/api/") || url.pathname.endsWith("/data")) {
     event.respondWith(fetch(request).catch(() => caches.match(request)));
     return;
   }
