@@ -1,6 +1,6 @@
 {
-  "revision": 7,
-  "updatedAt": "2026-12-21T06:06:00.543Z",
+  "revision": 8,
+  "updatedAt": "2026-12-21T06:06:17.673Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -73,6 +73,15 @@
     },
     {
       "id": "69f3edb9-1434-41a8-aba9-15be4960d7ad",
+      "date": "2026-12-14",
+      "amount": 16250,
+      "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
+      "category": "Материалы",
+      "comment": "Счетчик",
+      "type": "Ремонт"
+    },
+    {
+      "id": "b0b3d9be-54f0-49f4-903b-aec313d3ba21",
       "date": "2026-12-14",
       "amount": 16250,
       "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
