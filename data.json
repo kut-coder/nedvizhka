@@ -1,6 +1,6 @@
 {
-  "revision": 25,
-  "updatedAt": "2026-12-21T06:46:00.385Z",
+  "revision": 26,
+  "updatedAt": "2026-12-21T06:47:39.247Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -209,6 +209,15 @@
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
       "category": "Работы",
       "comment": "Ремонт розеток",
+      "type": "Ремонт"
+    },
+    {
+      "id": "3c171003-2f32-495c-bb7d-4e3fe7378103",
+      "date": "2026-12-20",
+      "amount": 2745,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Материалы",
+      "comment": "Обои, штукатурка",
       "type": "Ремонт"
     }
   ],
