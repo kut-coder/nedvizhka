@@ -1,6 +1,6 @@
 {
-  "revision": 21,
-  "updatedAt": "2026-12-21T06:39:33.877Z",
+  "revision": 22,
+  "updatedAt": "2026-12-21T06:39:56.804Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -174,6 +174,15 @@
       "category": "Техника",
       "comment": "Холодильник, стиралка, ТВ",
       "type": "Ремонт"
+    },
+    {
+      "id": "6badaaa9-b04e-44ef-bb28-26269ce0e199",
+      "date": "2026-12-18",
+      "amount": 1915,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Авито",
+      "comment": "",
+      "type": "Аренда"
     }
   ],
   "incomes": [],
