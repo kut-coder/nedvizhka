@@ -1,6 +1,6 @@
 {
-  "revision": 9,
-  "updatedAt": "2026-12-21T06:06:30.986Z",
+  "revision": 10,
+  "updatedAt": "2026-12-21T06:17:19.313Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -78,6 +78,15 @@
       "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
       "category": "Материалы",
       "comment": "Счетчик",
+      "type": "Ремонт"
+    },
+    {
+      "id": "35221752-5f96-4940-839f-0a0657f6fd85",
+      "date": "2026-12-07",
+      "amount": 2500,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Работы",
+      "comment": "Балконная дверь",
       "type": "Ремонт"
     }
   ],
