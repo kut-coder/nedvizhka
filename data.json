@@ -1,6 +1,6 @@
 {
-  "revision": 18,
-  "updatedAt": "2026-12-21T06:31:29.842Z",
+  "revision": 19,
+  "updatedAt": "2026-12-21T06:34:20.792Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -160,6 +160,15 @@
       "category": "Нотариус",
       "comment": "",
       "type": "Покупка"
+    },
+    {
+      "id": "ddfe89d1-561e-41e8-ab31-e559193640a2",
+      "date": "2026-11-29",
+      "amount": 63000,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Техника",
+      "comment": "Холодильник, стиралка, ТВ",
+      "type": "Ремонт"
     }
   ],
   "incomes": [],
