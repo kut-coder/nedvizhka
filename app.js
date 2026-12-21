@@ -36,6 +36,35 @@ let pendingAction = null;
 let installEvent = null;
 
 const $ = (id) => document.getElementById(id);
+
+function readSafeInset(side) {
+  const probe = document.createElement("div");
+  probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;padding-${side}:env(safe-area-inset-${side}, 0px);`;
+  document.body.appendChild(probe);
+  const value = parseFloat(getComputedStyle(probe).getPropertyValue(`padding-${side}`)) || 0;
+  probe.remove();
+  return value;
+}
+
+function applySafeArea() {
+  const standalone = window.matchMedia("(display-mode: standalone)").matches
+    || window.matchMedia("(display-mode: fullscreen)").matches
+    || window.navigator.standalone === true;
+  const android = /Android/i.test(navigator.userAgent);
+  let top = readSafeInset("top");
+  let bottom = readSafeInset("bottom");
+  const left = readSafeInset("left");
+  const right = readSafeInset("right");
+  if (standalone && android) {
+    if (!top) top = 32;
+    if (!bottom) bottom = 28;
+  }
+  const root = document.documentElement;
+  root.style.setProperty("--sat", `${top}px`);
+  root.style.setProperty("--sab", `${bottom}px`);
+  root.style.setProperty("--sal", `${left}px`);
+  root.style.setProperty("--sar", `${right}px`);
+}
 const apiBase = () => String(window.APP_CONFIG?.apiUrl || "").replace(/\/$/, "");
 const isLocal = () => location.hostname === "127.0.0.1" || location.hostname === "localhost";
 const dataUrl = () => {
@@ -475,14 +504,14 @@ function renderSummary() {
         <div class="metric"><span>Окупаемость</span><strong>${paybackText(spent, received)}</strong></div>
       </div>
     </div>
-    <div class="panel" style="overflow:auto">
+    <div class="panel table-wrap">
       <h3>Окупаемость по объектам</h3>
       <table>
         <thead><tr><th>Объект</th><th class="num">Потрачено</th><th class="num">Получено</th><th class="num">Результат</th><th class="num">Окупаемость</th></tr></thead>
         <tbody>${rows || `<tr><td colspan="5" class="empty">Нет объектов</td></tr>`}</tbody>
       </table>
     </div>
-    <div class="panel" style="margin-top:12px; overflow:auto">
+    <div class="panel table-wrap" style="margin-top:12px">
       <h3>Расходы по видам</h3>
       <table>
         <thead><tr><th>Объект</th>${state.data.types.map((type) => `<th class="num">${escapeHtml(type)}</th>`).join("")}<th class="num">Итого</th></tr></thead>
@@ -890,6 +919,9 @@ function bind() {
 
 window.addEventListener("online", () => { setSyncLabel(); refresh(); });
 window.addEventListener("offline", setSyncLabel);
+window.addEventListener("resize", applySafeArea);
+window.addEventListener("orientationchange", applySafeArea);
+applySafeArea();
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installEvent = event;
