@@ -1,6 +1,6 @@
 {
-  "revision": 3,
-  "updatedAt": "2026-12-21T06:00:21.274Z",
+  "revision": 4,
+  "updatedAt": "2026-12-21T06:01:03.210Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -43,7 +43,17 @@
       "Прочее"
     ]
   },
-  "expenses": [],
+  "expenses": [
+    {
+      "id": "20fbc21c-26f1-48d0-bafa-a99702211b40",
+      "date": "2026-12-18",
+      "amount": 434,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Материалы",
+      "comment": "Гофра для унитаза",
+      "type": "Ремонт"
+    }
+  ],
   "incomes": [],
   "incomeCategories": [
     "Аренда",
