@@ -1,6 +1,6 @@
 {
-  "revision": 22,
-  "updatedAt": "2026-12-21T06:39:56.804Z",
+  "revision": 23,
+  "updatedAt": "2026-12-21T06:42:14.564Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -180,6 +180,15 @@
       "date": "2026-12-18",
       "amount": 1915,
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Авито",
+      "comment": "",
+      "type": "Аренда"
+    },
+    {
+      "id": "ac4cf16c-91f4-4b73-8993-d01f5255c942",
+      "date": "2026-12-14",
+      "amount": 2505,
+      "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
       "category": "Авито",
       "comment": "",
       "type": "Аренда"
