@@ -106,12 +106,13 @@ export default {
         const payload = await request.json();
         if (!validData(payload.data)) return json({ error: "Некорректные данные" }, 400);
 
-        const current = await readGithub(env);
-        if (current.sha && payload.sha && payload.sha !== current.sha) {
-          return json({ error: "conflict", sha: current.sha, data: current.data }, 409);
+        let sha = payload.sha || "";
+        if (!sha) {
+          const current = await readGithub(env);
+          sha = current.sha;
         }
 
-        const saved = await writeGithub(env, payload.data, current.sha);
+        const saved = await writeGithub(env, payload.data, sha);
         if (saved.conflict) {
           const fresh = await readGithub(env);
           return json({ error: "conflict", sha: fresh.sha, data: fresh.data }, 409);

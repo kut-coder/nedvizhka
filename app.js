@@ -352,6 +352,9 @@ async function ensurePassword() {
   return askPassword();
 }
 
+let saveQueue = Promise.resolve();
+let dataEpoch = 0;
+
 async function writeRemote(nextData, password) {
   if (!navigator.onLine) throw new Error("Нет сети. Запись на GitHub сейчас невозможна.");
   const url = writeUrl();
@@ -375,39 +378,60 @@ async function writeRemote(nextData, password) {
     throw new Error("Данные уже изменились на другом устройстве. Проверьте журнал и сохраните снова.");
   }
   if (!response.ok) throw new Error(payload.error || "Не удалось сохранить");
-  state.data = normalizeData(payload.data || nextData);
+  const saved = normalizeData(payload.data || nextData);
+  if (Number(saved.revision || 0) >= Number(state.data.revision || 0)) state.data = saved;
   state.sha = payload.sha || "";
   state.source = isLocal() && !apiBase() ? "local" : "remote";
   saveCache();
 }
 
-async function mutate(updater) {
+function rollbackSave(epoch, before, error) {
+  const conflict = String(error.message || "").includes("изменились");
+  if (!conflict && epoch === dataEpoch) {
+    state.data = before.data;
+    state.sha = before.sha;
+    saveCache();
+    render();
+  }
+  toast(error.message || "Не удалось сохранить");
+}
+
+async function mutate(updater, hooks = {}) {
   const password = await ensurePassword();
   if (!password) return false;
+  const before = { data: state.data, sha: state.sha };
   const next = normalizeData(structuredClone(state.data));
   updater(next);
   next.revision = Number(state.data.revision || 0) + 1;
   next.updatedAt = new Date().toISOString();
-  try {
-    await writeRemote(next, password);
-    render();
-    return true;
-  } catch (error) {
-    if (error.message === "Неверный пароль") {
-      const retry = await askPassword();
-      if (!retry) return false;
-      try {
-        await writeRemote(next, retry);
-        render();
-        return true;
-      } catch (retryError) {
-        toast(retryError.message);
-        return false;
+  const epoch = ++dataEpoch;
+  state.data = next;
+  saveCache();
+  render();
+  hooks.onLocal?.();
+
+  const job = saveQueue.then(async () => {
+    try {
+      await writeRemote(next, password);
+      return true;
+    } catch (error) {
+      if (error.message === "Неверный пароль") {
+        const retry = await askPassword();
+        if (!retry) return false;
+        try {
+          await writeRemote(next, retry);
+          return true;
+        } catch (retryError) {
+          rollbackSave(epoch, before, retryError);
+          return false;
+        }
       }
+      rollbackSave(epoch, before, error);
+      return false;
     }
-    toast(error.message);
-    return false;
-  }
+  });
+  saveQueue = job.then(() => {}, () => {});
+  return job;
 }
 
 function fillSelect(select, values, current) {
@@ -974,11 +998,13 @@ function bind() {
       const index = list.findIndex((item) => item.id === record.id);
       if (index >= 0) list[index] = record;
       else list.push(record);
+    }, {
+      onLocal() {
+        $("expenseDialog").close();
+        toast("Сохраняю…");
+      }
     });
-    if (ok) {
-      $("expenseDialog").close();
-      toast(kind === "income" ? "Доход сохранён" : "Расход сохранён");
-    }
+    if (ok) toast(kind === "income" ? "Доход сохранён" : "Расход сохранён");
   });
 
   $("quickCategoryForm").addEventListener("submit", async (event) => {
