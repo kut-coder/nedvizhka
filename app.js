@@ -144,6 +144,52 @@ function formatUpdatedAt(value) {
   return formatDateRu(String(value).slice(0, 10)) || "—";
 }
 
+function groupThousands(digits) {
+  return String(digits || "").replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+}
+
+function formatAmountValue(value) {
+  if (value === "" || value == null) return "";
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return "";
+  const [intPart, fracPart] = String(amount).split(".");
+  const grouped = groupThousands(intPart.replace("-", ""));
+  return fracPart ? `${grouped},${fracPart}` : grouped;
+}
+
+function parseAmount(value) {
+  const text = String(value || "").replace(/\s/g, "").replace(",", ".");
+  if (!text) return NaN;
+  const amount = Number(text);
+  return Number.isFinite(amount) ? amount : NaN;
+}
+
+function formatAmountTyping(value) {
+  let text = String(value || "").replace(/[^\d.,]/g, "").replace(/\./g, ",");
+  const commaAt = text.indexOf(",");
+  let intPart = commaAt >= 0 ? text.slice(0, commaAt) : text;
+  const hasComma = commaAt >= 0;
+  const fracPart = hasComma ? text.slice(commaAt + 1).replace(/,/g, "").slice(0, 2) : "";
+  intPart = intPart.replace(/^0+(?=\d)/, "");
+  if (!intPart && hasComma) intPart = "0";
+  const grouped = groupThousands(intPart);
+  return hasComma ? `${grouped},${fracPart}` : grouped;
+}
+
+function maskAmountInput(input) {
+  const before = input.value;
+  const caret = input.selectionStart ?? before.length;
+  const significantBefore = before.slice(0, caret).replace(/[^\d.,]/g, "").length;
+  input.value = formatAmountTyping(before);
+  let seen = 0;
+  let pos = 0;
+  while (pos < input.value.length && seen < significantBefore) {
+    if (/[\d,]/.test(input.value[pos])) seen += 1;
+    pos += 1;
+  }
+  try { input.setSelectionRange(pos, pos); } catch { /* поле без курсора */ }
+}
+
 function maskDateInput(input) {
   const digits = String(input.value || "").replace(/\D/g, "").slice(0, 6);
   if (digits.length > 4) input.value = `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`;
@@ -680,7 +726,7 @@ function openRecord(kind, record) {
   form.type.required = !isIncome;
   form.recordId.value = record?.id || "";
   form.date.value = formatDateRu(record?.date || today());
-  form.amount.value = record?.amount || "";
+  form.amount.value = record ? formatAmountValue(record.amount) : "";
   fillObjectSelect(form.objectId, record?.objectId || state.data.objects[0].id);
   if (!isIncome) fillSelect(form.type, state.data.types, record?.type || state.data.types[0]);
   fillSelect(form.category, isIncome ? incomeCategories() : categoriesFor(form.type.value), record?.category);
@@ -897,6 +943,7 @@ function bind() {
 
   document.body.addEventListener("input", (event) => {
     if (event.target.matches("[data-date]")) maskDateInput(event.target);
+    if (event.target.matches("[data-amount]")) maskAmountInput(event.target);
   });
 
   $("expenseForm").addEventListener("submit", async (event) => {
@@ -908,10 +955,15 @@ function bind() {
       toast("Введите дату в формате дд.мм.гг");
       return;
     }
+    const amount = parseAmount(form.amount.value);
+    if (!(amount > 0)) {
+      toast("Введите сумму");
+      return;
+    }
     const record = {
       id: form.recordId.value || uid(),
       date,
-      amount: Number(form.amount.value),
+      amount,
       objectId: form.objectId.value,
       category: form.category.value,
       comment: form.comment.value.trim()
