@@ -1,6 +1,6 @@
 {
-  "revision": 27,
-  "updatedAt": "2026-12-21T06:49:12.381Z",
+  "revision": 28,
+  "updatedAt": "2026-12-21T06:51:39.979Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -227,6 +227,15 @@
       "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
       "category": "Материалы",
       "comment": "УЗО",
+      "type": "Ремонт"
+    },
+    {
+      "id": "ec2b40d6-3b90-41fd-b25e-0bdb25136403",
+      "date": "2026-12-20",
+      "amount": 2313,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Материалы",
+      "comment": "Герметики, воск/пола",
       "type": "Ремонт"
     }
   ],
