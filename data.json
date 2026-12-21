@@ -1,6 +1,6 @@
 {
-  "revision": 24,
-  "updatedAt": "2026-12-21T06:44:28.830Z",
+  "revision": 25,
+  "updatedAt": "2026-12-21T06:46:00.385Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -200,6 +200,15 @@
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
       "category": "Работы",
       "comment": "Провод на балкон",
+      "type": "Ремонт"
+    },
+    {
+      "id": "6b091e10-5d5a-418f-832a-cfef15021f5a",
+      "date": "2026-12-15",
+      "amount": 1500,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Работы",
+      "comment": "Ремонт розеток",
       "type": "Ремонт"
     }
   ],
