@@ -1,6 +1,6 @@
 {
-  "revision": 29,
-  "updatedAt": "2026-12-21T06:55:27.705Z",
+  "revision": 30,
+  "updatedAt": "2026-12-21T06:55:34.485Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -190,7 +190,7 @@
       "amount": 2505,
       "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
       "category": "Авито",
-      "comment": "",
+      "comment": "Объявление на месяц",
       "type": "Аренда"
     },
     {
