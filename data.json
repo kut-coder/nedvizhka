@@ -1,6 +1,6 @@
 {
-  "revision": 17,
-  "updatedAt": "2026-12-21T06:30:51.973Z",
+  "revision": 18,
+  "updatedAt": "2026-12-21T06:31:29.842Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -150,6 +150,15 @@
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
       "category": "Прочее",
       "comment": "Комиссия банка",
+      "type": "Покупка"
+    },
+    {
+      "id": "f7784ee6-6194-4288-b87e-f2a47f5758e2",
+      "date": "2026-11-18",
+      "amount": 34700,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Нотариус",
+      "comment": "",
       "type": "Покупка"
     }
   ],
