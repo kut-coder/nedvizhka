@@ -1,4 +1,4 @@
-const CACHE = "nedvizhka-v7";
+const CACHE = "nedvizhka-v8";
 const ASSETS = [
   "./",
   "./index.html",

@@ -230,6 +230,9 @@ function loadCache() {
 
 function setSyncLabel() {
   const label = $("syncLabel");
+  const hideOnObjects = state.screen === "objects";
+  label.hidden = hideOnObjects;
+  if (hideOnObjects) return;
   if (!navigator.onLine) {
     label.textContent = "Нет сети · показаны последние данные";
     return;
@@ -626,6 +629,7 @@ function renderMore() {
 
 function render() {
   $("screenTitle").textContent = TITLES[state.screen];
+  setSyncLabel();
   document.querySelectorAll("[data-screen]").forEach((btn) => {
     btn.classList.toggle("is-active", btn.dataset.screen === state.screen);
   });
