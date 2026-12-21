@@ -1,6 +1,6 @@
 {
-  "revision": 16,
-  "updatedAt": "2026-12-21T06:28:52.129Z",
+  "revision": 17,
+  "updatedAt": "2026-12-21T06:30:51.973Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -141,6 +141,15 @@
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
       "category": "Цена объекта",
       "comment": "",
+      "type": "Покупка"
+    },
+    {
+      "id": "13277931-99a7-4f6b-97ab-d157c8b3893f",
+      "date": "2026-11-18",
+      "amount": 3400,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Прочее",
+      "comment": "Комиссия банка",
       "type": "Покупка"
     }
   ],
