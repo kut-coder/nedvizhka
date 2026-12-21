@@ -6,6 +6,7 @@ const TITLES = {
   summary: "Сводка",
   more: "Ещё"
 };
+const DEFAULT_INCOME_CATEGORIES = ["Аренда", "Залог", "Коммуналка от арендатора", "Прочее"];
 
 const defaultData = () => ({
   revision: 1,
@@ -17,7 +18,9 @@ const defaultData = () => ({
     Ремонт: ["Материалы", "Работы", "Мебель", "Техника", "Прочее"],
     Содержание: ["Коммуналка", "Налог", "Страховка", "Управляющая компания", "Прочее"]
   },
-  expenses: []
+  incomeCategories: [...DEFAULT_INCOME_CATEGORIES],
+  expenses: [],
+  incomes: []
 });
 
 const state = {
@@ -26,7 +29,7 @@ const state = {
   sha: "",
   online: true,
   source: "cache",
-  filters: { objectId: "", type: "", category: "", from: "", to: "" }
+  filters: { objectId: "", kind: "", type: "", category: "", from: "", to: "" }
 };
 
 let pendingAction = null;
@@ -58,6 +61,26 @@ function rub(value) {
   return Number(value || 0).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + " ₽";
 }
 
+function signedRub(value) {
+  const amount = Number(value || 0);
+  if (amount > 0) return "+" + rub(amount);
+  if (amount < 0) return "−" + rub(Math.abs(amount));
+  return rub(0);
+}
+
+function resultClass(value) {
+  const amount = Number(value || 0);
+  if (amount > 0) return "plus";
+  if (amount < 0) return "minus";
+  return "";
+}
+
+function paybackText(spent, received) {
+  if (!spent && !received) return "0%";
+  if (!spent) return "есть доход";
+  return (received / spent * 100).toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + "%";
+}
+
 function uid() {
   return crypto.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
@@ -73,12 +96,38 @@ function escapeHtml(value) {
   }[ch]));
 }
 
+function normalizeData(data) {
+  const next = data && typeof data === "object" ? data : defaultData();
+  if (!Array.isArray(next.objects)) next.objects = [];
+  if (!Array.isArray(next.expenses)) next.expenses = [];
+  if (!Array.isArray(next.incomes)) next.incomes = [];
+  if (!Array.isArray(next.types) || !next.types.length) next.types = defaultData().types;
+  if (!next.categories || typeof next.categories !== "object") next.categories = defaultData().categories;
+  if (!Array.isArray(next.incomeCategories) || !next.incomeCategories.length) {
+    next.incomeCategories = [...DEFAULT_INCOME_CATEGORIES];
+  }
+  return next;
+}
+
 function objectName(id) {
   return state.data.objects.find((item) => item.id === id)?.name || "Без объекта";
 }
 
+function recordsLabel(count) {
+  const n = Math.abs(Number(count) || 0);
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if (mod10 === 1 && mod100 !== 11) return `${n} запись`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} записи`;
+  return `${n} записей`;
+}
+
 function expensesOf(objectId) {
   return state.data.expenses.filter((item) => !objectId || item.objectId === objectId);
+}
+
+function incomesOf(objectId) {
+  return state.data.incomes.filter((item) => !objectId || item.objectId === objectId);
 }
 
 function sum(list) {
@@ -89,6 +138,19 @@ function sumByType(list, type) {
   return sum(list.filter((item) => item.type === type));
 }
 
+function objectStats(objectId) {
+  const spent = sum(expensesOf(objectId));
+  const received = sum(incomesOf(objectId));
+  return { spent, received, result: received - spent };
+}
+
+function allOperations() {
+  return [
+    ...state.data.expenses.map((item) => ({ ...item, kind: "expense" })),
+    ...state.data.incomes.map((item) => ({ ...item, kind: "income", type: "Доход" }))
+  ];
+}
+
 function saveCache() {
   localStorage.setItem(CACHE_KEY, JSON.stringify({ data: state.data, sha: state.sha, savedAt: Date.now() }));
 }
@@ -97,7 +159,7 @@ function loadCache() {
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
     if (cached?.data?.expenses) {
-      state.data = cached.data;
+      state.data = normalizeData(cached.data);
       state.sha = cached.sha || "";
       return true;
     }
@@ -124,7 +186,7 @@ async function fetchRemote() {
   if (!data || !Array.isArray(data.expenses) || !Array.isArray(data.objects)) {
     throw new Error("Файл данных повреждён");
   }
-  state.data = data;
+  state.data = normalizeData(data);
   state.sha = payload.sha || "";
   state.source = isLocal() && !apiBase() ? "local" : "remote";
   saveCache();
@@ -185,7 +247,7 @@ async function writeRemote(nextData, password) {
     throw new Error("Данные уже изменились на другом устройстве. Проверьте журнал и сохраните снова.");
   }
   if (!response.ok) throw new Error(payload.error || "Не удалось сохранить");
-  state.data = payload.data || nextData;
+  state.data = normalizeData(payload.data || nextData);
   state.sha = payload.sha || "";
   state.source = isLocal() && !apiBase() ? "local" : "remote";
   saveCache();
@@ -194,7 +256,7 @@ async function writeRemote(nextData, password) {
 async function mutate(updater) {
   const password = await ensurePassword();
   if (!password) return false;
-  const next = structuredClone(state.data);
+  const next = normalizeData(structuredClone(state.data));
   updater(next);
   next.revision = Number(state.data.revision || 0) + 1;
   next.updatedAt = new Date().toISOString();
@@ -234,18 +296,39 @@ function categoriesFor(type) {
   return state.data.categories[type] || ["Прочее"];
 }
 
+function incomeCategories() {
+  return state.data.incomeCategories || DEFAULT_INCOME_CATEGORIES;
+}
+
+function currentFormKind() {
+  return $("expenseForm").kind.value === "income" ? "income" : "expense";
+}
+
+function currentFormCategories() {
+  return currentFormKind() === "income" ? incomeCategories() : categoriesFor($("expenseForm").type.value);
+}
+
 function renderObjects() {
   const root = $("screen-objects");
-  const total = sum(state.data.expenses);
+  const spent = sum(state.data.expenses);
+  const received = sum(state.data.incomes);
+  const result = received - spent;
   const cards = state.data.objects.map((object) => {
+    const stats = objectStats(object.id);
     const list = expensesOf(object.id);
+    const records = list.length + incomesOf(object.id).length;
     return `<article class="card object-card">
       <div class="object-head">
         <div>
           <strong>${escapeHtml(object.name)}</strong>
-          <div class="muted">${list.length} записей</div>
+          <div class="muted">${recordsLabel(records)} · окупаемость ${paybackText(stats.spent, stats.received)}</div>
         </div>
-        <div class="amount">${rub(sum(list))}</div>
+        <div class="amount ${resultClass(stats.result)}">${signedRub(stats.result)}</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Потрачено</span><strong>${rub(stats.spent)}</strong></div>
+        <div class="stat"><span>Получено</span><strong>${rub(stats.received)}</strong></div>
+        <div class="stat"><span>Результат</span><strong class="${resultClass(stats.result)}">${signedRub(stats.result)}</strong></div>
       </div>
       <div class="chips">
         ${state.data.types.map((type) => `<span class="chip">${escapeHtml(type)}: ${rub(sumByType(list, type))}</span>`).join("")}
@@ -260,22 +343,25 @@ function renderObjects() {
 
   root.innerHTML = `
     <div class="hero">
-      <small>Вложено во все объекты</small>
-      <b>${rub(total)}</b>
+      <small>Результат по всем объектам</small>
+      <b class="${resultClass(result)}">${signedRub(result)}</b>
       <div class="metrics">
-        ${state.data.types.slice(0, 3).map((type) => `<div class="metric"><span>${escapeHtml(type)}</span><strong>${rub(sumByType(state.data.expenses, type))}</strong></div>`).join("")}
+        <div class="metric"><span>Потрачено</span><strong>${rub(spent)}</strong></div>
+        <div class="metric"><span>Получено</span><strong>${rub(received)}</strong></div>
+        <div class="metric"><span>Окупаемость</span><strong>${paybackText(spent, received)}</strong></div>
       </div>
     </div>
     <div class="toolbar">
       <button type="button" class="btn primary" id="addObjectBtn">Добавить объект</button>
     </div>
-    <div class="cards">${cards || `<div class="panel empty">Пока нет объектов. Добавьте первый и начните вносить расходы.</div>`}</div>
+    <div class="cards">${cards || `<div class="panel empty">Пока нет объектов. Добавьте первый и начните вносить расходы и доходы.</div>`}</div>
   `;
 }
 
-function filteredExpenses() {
-  return state.data.expenses
+function filteredOperations() {
+  return allOperations()
     .filter((item) => !state.filters.objectId || item.objectId === state.filters.objectId)
+    .filter((item) => !state.filters.kind || item.kind === state.filters.kind)
     .filter((item) => !state.filters.type || item.type === state.filters.type)
     .filter((item) => !state.filters.category || item.category === state.filters.category)
     .filter((item) => !state.filters.from || item.date >= state.filters.from)
@@ -286,8 +372,13 @@ function filteredExpenses() {
 
 function renderJournal() {
   const root = $("screen-journal");
-  const list = filteredExpenses();
-  const categories = [...new Set(state.data.types.flatMap((type) => categoriesFor(type)))];
+  const list = filteredOperations();
+  const spent = sum(list.filter((item) => item.kind === "expense"));
+  const received = sum(list.filter((item) => item.kind === "income"));
+  const categories = [...new Set([
+    ...state.data.types.flatMap((type) => categoriesFor(type)),
+    ...incomeCategories()
+  ])];
   root.innerHTML = `
     <div class="panel filters">
       <label>Объект
@@ -296,10 +387,18 @@ function renderJournal() {
           ${state.data.objects.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("")}
         </select>
       </label>
+      <label>Операция
+        <select id="filterKind">
+          <option value="">Все</option>
+          <option value="expense">Расход</option>
+          <option value="income">Доход</option>
+        </select>
+      </label>
       <label>Вид
         <select id="filterType">
           <option value="">Все</option>
           ${state.data.types.map((type) => `<option value="${escapeHtml(type)}">${escapeHtml(type)}</option>`).join("")}
+          <option value="Доход">Доход</option>
         </select>
       </label>
       <label>Категория
@@ -312,18 +411,22 @@ function renderJournal() {
       <label>По дату <input id="filterTo" type="date" value="${escapeHtml(state.filters.to)}"></label>
     </div>
     <div class="panel">
-      <div class="object-head"><strong>Найдено: ${list.length}</strong><span class="amount">${rub(sum(list))}</span></div>
+      <div class="object-head">
+        <strong>Найдено: ${list.length}</strong>
+        <span class="amount ${resultClass(received - spent)}">${signedRub(received - spent)}</span>
+      </div>
+      <div class="muted">Расходы ${rub(spent)} · доходы ${rub(received)}</div>
       <div class="list">
         ${list.map((item) => `<div class="item">
           <div>
             <b>${escapeHtml(objectName(item.objectId))} · ${escapeHtml(item.category)}</b>
-            <div class="muted">${escapeHtml(item.date)} · ${escapeHtml(item.type)}${item.comment ? " · " + escapeHtml(item.comment) : ""}</div>
+            <div class="muted">${escapeHtml(item.date)} · ${item.kind === "income" ? "Доход" : escapeHtml(item.type)}${item.comment ? " · " + escapeHtml(item.comment) : ""}</div>
           </div>
           <div>
-            <div class="amount">${rub(item.amount)}</div>
+            <div class="amount ${item.kind === "income" ? "plus" : ""}">${item.kind === "income" ? "+" : "−"}${rub(item.amount)}</div>
             <div class="row">
-              <button type="button" class="btn" data-edit-expense="${escapeHtml(item.id)}">Изменить</button>
-              <button type="button" class="btn danger" data-delete-expense="${escapeHtml(item.id)}">Удалить</button>
+              <button type="button" class="btn" data-edit-record="${escapeHtml(item.id)}" data-kind="${item.kind}">Изменить</button>
+              <button type="button" class="btn danger" data-delete-record="${escapeHtml(item.id)}" data-kind="${item.kind}">Удалить</button>
             </div>
           </div>
         </div>`).join("") || `<div class="empty">Записей пока нет.</div>`}
@@ -331,37 +434,66 @@ function renderJournal() {
     </div>
   `;
   $("filterObject").value = state.filters.objectId;
+  $("filterKind").value = state.filters.kind;
   $("filterType").value = state.filters.type;
   $("filterCategory").value = state.filters.category;
 }
 
 function renderSummary() {
   const root = $("screen-summary");
+  const spent = sum(state.data.expenses);
+  const received = sum(state.data.incomes);
+  const result = received - spent;
   const rows = state.data.objects.map((object) => {
-    const list = expensesOf(object.id);
+    const stats = objectStats(object.id);
     return `<tr>
       <td>${escapeHtml(object.name)}</td>
-      ${state.data.types.map((type) => `<td class="num">${rub(sumByType(list, type))}</td>`).join("")}
-      <td class="num">${rub(sum(list))}</td>
+      <td class="num">${rub(stats.spent)}</td>
+      <td class="num">${rub(stats.received)}</td>
+      <td class="num ${resultClass(stats.result)}">${signedRub(stats.result)}</td>
+      <td class="num">${paybackText(stats.spent, stats.received)}</td>
     </tr>`;
   }).join("");
 
   const byCategory = {};
   for (const item of state.data.expenses) {
-    const key = `${item.type} · ${item.category}`;
+    const key = `Расход · ${item.type} · ${item.category}`;
+    byCategory[key] = (byCategory[key] || 0) + Number(item.amount || 0);
+  }
+  for (const item of state.data.incomes) {
+    const key = `Доход · ${item.category}`;
     byCategory[key] = (byCategory[key] || 0) + Number(item.amount || 0);
   }
 
   root.innerHTML = `
     <div class="hero">
-      <small>Всего вложено</small>
-      <b>${rub(sum(state.data.expenses))}</b>
+      <small>Результат: получено минус потрачено</small>
+      <b class="${resultClass(result)}">${signedRub(result)}</b>
+      <div class="metrics">
+        <div class="metric"><span>Потрачено</span><strong>${rub(spent)}</strong></div>
+        <div class="metric"><span>Получено</span><strong>${rub(received)}</strong></div>
+        <div class="metric"><span>Окупаемость</span><strong>${paybackText(spent, received)}</strong></div>
+      </div>
     </div>
     <div class="panel" style="overflow:auto">
-      <h3>По объектам</h3>
+      <h3>Окупаемость по объектам</h3>
+      <table>
+        <thead><tr><th>Объект</th><th class="num">Потрачено</th><th class="num">Получено</th><th class="num">Результат</th><th class="num">Окупаемость</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="5" class="empty">Нет объектов</td></tr>`}</tbody>
+      </table>
+    </div>
+    <div class="panel" style="margin-top:12px; overflow:auto">
+      <h3>Расходы по видам</h3>
       <table>
         <thead><tr><th>Объект</th>${state.data.types.map((type) => `<th class="num">${escapeHtml(type)}</th>`).join("")}<th class="num">Итого</th></tr></thead>
-        <tbody>${rows || `<tr><td colspan="${state.data.types.length + 2}" class="empty">Нет объектов</td></tr>`}</tbody>
+        <tbody>${state.data.objects.map((object) => {
+          const list = expensesOf(object.id);
+          return `<tr>
+            <td>${escapeHtml(object.name)}</td>
+            ${state.data.types.map((type) => `<td class="num">${rub(sumByType(list, type))}</td>`).join("")}
+            <td class="num">${rub(sum(list))}</td>
+          </tr>`;
+        }).join("") || `<tr><td colspan="${state.data.types.length + 2}" class="empty">Нет объектов</td></tr>`}</tbody>
       </table>
     </div>
     <div class="panel" style="margin-top:12px">
@@ -378,7 +510,7 @@ function renderMore() {
   root.innerHTML = `
     <div class="panel">
       <h3>Excel</h3>
-      <p class="muted">Скачать таблицу с операциями, объектами и сводкой.</p>
+      <p class="muted">Скачать таблицу с операциями, объектами и окупаемостью.</p>
       <button type="button" class="btn primary" id="excelBtn">Скачать Excel</button>
     </div>
     <div class="panel" style="margin-top:12px">
@@ -398,13 +530,21 @@ function renderMore() {
       </form>
     </div>
     <div class="panel" style="margin-top:12px">
-      <h3>Категории</h3>
+      <h3>Категории расхода</h3>
       <label>Вид расхода
         <select id="categoryType">${state.data.types.map((type) => `<option>${escapeHtml(type)}</option>`).join("")}</select>
       </label>
       <div class="chips" id="categoryChips" style="margin-top:10px"></div>
       <form id="categoryForm" class="row" style="margin-top:10px">
         <input name="category" maxlength="40" placeholder="Новая категория" required>
+        <button class="btn">Добавить</button>
+      </form>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>Категории дохода</h3>
+      <div class="chips">${incomeCategories().map((item) => `<span class="chip">${escapeHtml(item)}</span>`).join("")}</div>
+      <form id="incomeCategoryForm" class="row" style="margin-top:10px">
+        <input name="category" maxlength="40" placeholder="Новая категория дохода" required>
         <button class="btn">Добавить</button>
       </form>
     </div>
@@ -439,7 +579,7 @@ function render() {
   if (state.screen === "more") renderMore();
 }
 
-function openExpense(expense) {
+function openRecord(kind, record) {
   if (!state.data.objects.length) {
     toast("Сначала добавьте объект");
     state.screen = "objects";
@@ -448,14 +588,20 @@ function openExpense(expense) {
   }
   const form = $("expenseForm");
   form.reset();
-  $("expenseTitle").textContent = expense ? "Изменить расход" : "Новый расход";
-  form.recordId.value = expense?.id || "";
-  form.date.value = expense?.date || today();
-  form.amount.value = expense?.amount || "";
-  fillObjectSelect(form.objectId, expense?.objectId || state.data.objects[0].id);
-  fillSelect(form.type, state.data.types, expense?.type || state.data.types[0]);
-  fillSelect(form.category, categoriesFor(form.type.value), expense?.category);
-  form.comment.value = expense?.comment || "";
+  form.kind.value = kind;
+  const isIncome = kind === "income";
+  $("expenseTitle").textContent = record
+    ? (isIncome ? "Изменить доход" : "Изменить расход")
+    : (isIncome ? "Новый доход" : "Новый расход");
+  $("expenseTypeField").hidden = isIncome;
+  form.type.required = !isIncome;
+  form.recordId.value = record?.id || "";
+  form.date.value = record?.date || today();
+  form.amount.value = record?.amount || "";
+  fillObjectSelect(form.objectId, record?.objectId || state.data.objects[0].id);
+  if (!isIncome) fillSelect(form.type, state.data.types, record?.type || state.data.types[0]);
+  fillSelect(form.category, isIncome ? incomeCategories() : categoriesFor(form.type.value), record?.category);
+  form.comment.value = record?.comment || "";
   $("expenseDialog").showModal();
 }
 
@@ -473,30 +619,40 @@ function downloadExcel() {
     toast("Библиотека Excel не загрузилась");
     return;
   }
-  const operations = state.data.expenses
+  const operations = allOperations()
     .slice()
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((item) => ({
       Дата: item.date,
       Объект: objectName(item.objectId),
-      "Вид расхода": item.type,
+      Операция: item.kind === "income" ? "Доход" : "Расход",
+      Вид: item.kind === "income" ? "Доход" : item.type,
       Категория: item.category,
       "Сумма, ₽": Number(item.amount || 0),
       Комментарий: item.comment || ""
     }));
   const objects = state.data.objects.map((object) => {
+    const stats = objectStats(object.id);
     const list = expensesOf(object.id);
-    const row = { Объект: object.name, Записей: list.length, "Итого, ₽": sum(list) };
+    const row = {
+      Объект: object.name,
+      "Потрачено, ₽": stats.spent,
+      "Получено, ₽": stats.received,
+      "Результат, ₽": stats.result,
+      Окупаемость: paybackText(stats.spent, stats.received),
+      Записей: list.length + incomesOf(object.id).length
+    };
     for (const type of state.data.types) row[type] = sumByType(list, type);
     return row;
   });
   const summaryMap = {};
-  for (const item of state.data.expenses) {
-    const key = `${item.objectId}|${item.type}|${item.category}`;
+  for (const item of allOperations()) {
+    const key = `${item.objectId}|${item.kind}|${item.type}|${item.category}`;
     if (!summaryMap[key]) {
       summaryMap[key] = {
         Объект: objectName(item.objectId),
-        "Вид расхода": item.type,
+        Операция: item.kind === "income" ? "Доход" : "Расход",
+        Вид: item.kind === "income" ? "Доход" : item.type,
         Категория: item.category,
         "Сумма, ₽": 0
       };
@@ -504,9 +660,9 @@ function downloadExcel() {
     summaryMap[key]["Сумма, ₽"] += Number(item.amount || 0);
   }
   const book = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(operations.length ? operations : [{ Дата: "", Объект: "", "Вид расхода": "", Категория: "", "Сумма, ₽": "", Комментарий: "" }]), "Операции");
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(objects.length ? objects : [{ Объект: "", Записей: 0, "Итого, ₽": 0 }]), "Объекты");
-  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(Object.values(summaryMap).length ? Object.values(summaryMap) : [{ Объект: "", "Вид расхода": "", Категория: "", "Сумма, ₽": "" }]), "Сводка");
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(operations.length ? operations : [{ Дата: "", Объект: "", Операция: "", Вид: "", Категория: "", "Сумма, ₽": "", Комментарий: "" }]), "Операции");
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(objects.length ? objects : [{ Объект: "", "Потрачено, ₽": 0, "Получено, ₽": 0, "Результат, ₽": 0, Окупаемость: "0%", Записей: 0 }]), "Объекты");
+  XLSX.utils.book_append_sheet(book, XLSX.utils.json_to_sheet(Object.values(summaryMap).length ? Object.values(summaryMap) : [{ Объект: "", Операция: "", Вид: "", Категория: "", "Сумма, ₽": "" }]), "Сводка");
   XLSX.writeFile(book, `nedvizhka-${today()}.xlsx`);
 }
 
@@ -520,7 +676,22 @@ function bind() {
     }
     if (event.target.id === "addExpenseBtn") {
       const password = await ensurePassword();
-      if (password) openExpense();
+      if (password) openRecord("expense");
+      return;
+    }
+    if (event.target.id === "addIncomeBtn") {
+      const password = await ensurePassword();
+      if (password) openRecord("income");
+      return;
+    }
+    if (event.target.id === "addCategoryBtn") {
+      const form = $("quickCategoryForm");
+      form.reset();
+      $("quickCategoryHint").textContent = currentFormKind() === "income"
+        ? "Категория дохода появится в списке и сразу будет выбрана."
+        : `Категория для вида «${$("expenseForm").type.value}» появится в списке и сразу будет выбрана.`;
+      $("categoryDialog").showModal();
+      form.category.focus();
       return;
     }
     if (event.target.id === "addObjectBtn") {
@@ -552,24 +723,31 @@ function bind() {
     }
     const deleteObject = event.target.dataset.deleteObject;
     if (deleteObject) {
-      if (!confirm("Удалить объект и все его расходы?")) return;
+      if (!confirm("Удалить объект и все его расходы и доходы?")) return;
       await mutate((data) => {
         data.objects = data.objects.filter((item) => item.id !== deleteObject);
         data.expenses = data.expenses.filter((item) => item.objectId !== deleteObject);
+        data.incomes = data.incomes.filter((item) => item.objectId !== deleteObject);
       });
       return;
     }
-    const editExpense = event.target.dataset.editExpense;
-    if (editExpense) {
+    const editRecord = event.target.closest("[data-edit-record]");
+    if (editRecord) {
       const password = await ensurePassword();
-      if (password) openExpense(state.data.expenses.find((item) => item.id === editExpense));
+      if (!password) return;
+      const kind = editRecord.dataset.kind;
+      const list = kind === "income" ? state.data.incomes : state.data.expenses;
+      openRecord(kind, list.find((item) => item.id === editRecord.dataset.editRecord));
       return;
     }
-    const deleteExpense = event.target.dataset.deleteExpense;
-    if (deleteExpense) {
+    const deleteRecord = event.target.closest("[data-delete-record]");
+    if (deleteRecord) {
       if (!confirm("Удалить эту запись?")) return;
+      const kind = deleteRecord.dataset.kind;
+      const id = deleteRecord.dataset.deleteRecord;
       await mutate((data) => {
-        data.expenses = data.expenses.filter((item) => item.id !== deleteExpense);
+        if (kind === "income") data.incomes = data.incomes.filter((item) => item.id !== id);
+        else data.expenses = data.expenses.filter((item) => item.id !== id);
       });
       return;
     }
@@ -592,6 +770,7 @@ function bind() {
 
   document.body.addEventListener("change", (event) => {
     if (event.target.id === "filterObject") state.filters.objectId = event.target.value;
+    if (event.target.id === "filterKind") state.filters.kind = event.target.value;
     if (event.target.id === "filterType") state.filters.type = event.target.value;
     if (event.target.id === "filterCategory") state.filters.category = event.target.value;
     if (event.target.id === "filterFrom") state.filters.from = event.target.value;
@@ -605,23 +784,46 @@ function bind() {
   $("expenseForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.target;
+    const kind = form.kind.value === "income" ? "income" : "expense";
     const record = {
       id: form.recordId.value || uid(),
       date: form.date.value,
       amount: Number(form.amount.value),
       objectId: form.objectId.value,
-      type: form.type.value,
       category: form.category.value,
       comment: form.comment.value.trim()
     };
+    if (kind === "expense") record.type = form.type.value;
     const ok = await mutate((data) => {
-      const index = data.expenses.findIndex((item) => item.id === record.id);
-      if (index >= 0) data.expenses[index] = record;
-      else data.expenses.push(record);
+      const list = kind === "income" ? data.incomes : data.expenses;
+      const index = list.findIndex((item) => item.id === record.id);
+      if (index >= 0) list[index] = record;
+      else list.push(record);
     });
     if (ok) {
       $("expenseDialog").close();
-      toast("Расход сохранён");
+      toast(kind === "income" ? "Доход сохранён" : "Расход сохранён");
+    }
+  });
+
+  $("quickCategoryForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const category = event.target.category.value.trim();
+    if (!category) return;
+    const kind = currentFormKind();
+    const type = $("expenseForm").type.value;
+    const ok = await mutate((data) => {
+      if (kind === "income") {
+        if (!data.incomeCategories.includes(category)) data.incomeCategories.push(category);
+      } else {
+        if (!data.categories[type]) data.categories[type] = [];
+        if (!data.categories[type].includes(category)) data.categories[type].push(category);
+      }
+    });
+    if (ok) {
+      fillSelect($("expenseForm").category, currentFormCategories(), category);
+      $("categoryDialog").close();
+      toast("Категория добавлена");
     }
   });
 
@@ -674,6 +876,14 @@ function bind() {
         if (!data.categories[type].includes(category)) data.categories[type].push(category);
       });
       if (ok) toast("Категория добавлена");
+    }
+    if (event.target.id === "incomeCategoryForm") {
+      event.preventDefault();
+      const category = event.target.category.value.trim();
+      const ok = await mutate((data) => {
+        if (!data.incomeCategories.includes(category)) data.incomeCategories.push(category);
+      });
+      if (ok) toast("Категория дохода добавлена");
     }
   });
 }

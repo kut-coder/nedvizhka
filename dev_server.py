@@ -66,6 +66,9 @@ class Handler(SimpleHTTPRequestHandler):
         if not isinstance(data, dict) or "expenses" not in data or "objects" not in data:
             self._json(400, {"error": "Некорректные данные"})
             return
+        if "incomes" in data and not isinstance(data.get("incomes"), list):
+            self._json(400, {"error": "Некорректные данные"})
+            return
         current, sha = read_data()
         incoming_sha = payload.get("sha") or ""
         if incoming_sha and incoming_sha != sha:

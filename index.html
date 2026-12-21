@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#1c2a26">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Недвижка">
-  <title>Расходы на недвижимость</title>
+  <title>Недвижка: расходы и доходы</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <div class="shell">
@@ -19,7 +19,7 @@
         <img src="icons/icon.svg" alt="">
         <div>
           <strong>Недвижка</strong>
-          <span>учёт расходов</span>
+          <span>расходы и доходы</span>
         </div>
       </div>
       <nav class="rail-nav" aria-label="Разделы">
@@ -36,7 +36,10 @@
           <p class="eyebrow" id="syncLabel">Загрузка…</p>
           <h1 id="screenTitle">Объекты</h1>
         </div>
-        <button type="button" class="btn primary" id="addExpenseBtn">Расход</button>
+        <div class="top-actions">
+          <button type="button" class="btn income" id="addIncomeBtn">Доход</button>
+          <button type="button" class="btn primary" id="addExpenseBtn">Расход</button>
+        </div>
       </header>
 
       <main>
@@ -59,15 +62,33 @@
     <form method="dialog" id="expenseForm" class="sheet">
       <h2 id="expenseTitle">Новый расход</h2>
       <input type="hidden" name="recordId">
+      <input type="hidden" name="kind" value="expense">
       <label>Дата <input name="date" type="date" required></label>
       <label>Сумма, ₽ <input name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
       <label>Объект <select name="objectId" required></select></label>
-      <label>Вид расхода <select name="type" required></select></label>
-      <label>Категория <select name="category" required></select></label>
+      <label id="expenseTypeField">Вид расхода <select name="type" required></select></label>
+      <label>Категория
+        <div class="inline-add">
+          <select name="category" required></select>
+          <button type="button" class="btn icon" id="addCategoryBtn" aria-label="Добавить категорию">+</button>
+        </div>
+      </label>
       <label>Комментарий <input name="comment" type="text" maxlength="120" placeholder="По желанию"></label>
       <div class="sheet-actions">
         <button type="button" class="btn ghost" data-close="expenseDialog">Отмена</button>
         <button type="submit" class="btn primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="categoryDialog">
+    <form method="dialog" id="quickCategoryForm" class="sheet">
+      <h2>Новая категория</h2>
+      <p class="muted" id="quickCategoryHint">Категория появится в списке и сразу будет выбрана.</p>
+      <label>Название <input name="category" type="text" maxlength="40" required placeholder="Например, клининг"></label>
+      <div class="sheet-actions">
+        <button type="button" class="btn ghost" data-close="categoryDialog">Отмена</button>
+        <button type="submit" class="btn primary">Добавить</button>
       </div>
     </form>
   </dialog>
@@ -87,7 +108,7 @@
   <dialog id="passwordDialog">
     <form method="dialog" id="passwordForm" class="sheet">
       <h2>Пароль для записи</h2>
-      <p class="muted">Смотреть цифры можно без пароля. Чтобы добавить или изменить расход, введите пароль приложения.</p>
+      <p class="muted">Смотреть цифры можно без пароля. Чтобы добавить или изменить запись, введите пароль приложения.</p>
       <label>Пароль <input name="password" type="password" autocomplete="current-password" required></label>
       <label class="check"><input name="remember" type="checkbox" checked> Запомнить на этом устройстве</label>
       <div class="sheet-actions">
@@ -99,8 +120,8 @@
 
   <div id="toast" role="status"></div>
 
-  <script src="config.js?v=3"></script>
+  <script src="config.js?v=5"></script>
   <script src="vendor/xlsx.full.min.js"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>

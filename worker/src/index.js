@@ -80,7 +80,9 @@ function validData(data) {
     && Array.isArray(data.expenses)
     && Array.isArray(data.types)
     && data.categories
-    && typeof data.categories === "object";
+    && typeof data.categories === "object"
+    && (!data.incomes || Array.isArray(data.incomes))
+    && (!data.incomeCategories || Array.isArray(data.incomeCategories));
 }
 
 export default {
