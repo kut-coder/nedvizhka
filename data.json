@@ -1,6 +1,6 @@
 {
-  "revision": 12,
-  "updatedAt": "2026-12-21T06:22:05.521Z",
+  "revision": 13,
+  "updatedAt": "2026-12-21T06:25:00.711Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -104,6 +104,15 @@
       "amount": 328500,
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
       "category": "Риелтор",
+      "comment": "",
+      "type": "Покупка"
+    },
+    {
+      "id": "06c5aba8-7666-4bcd-8f03-e96ba8dbe66d",
+      "date": "2026-11-23",
+      "amount": 2950000,
+      "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
+      "category": "Цена объекта",
       "comment": "",
       "type": "Покупка"
     }
