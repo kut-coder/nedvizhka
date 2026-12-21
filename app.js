@@ -119,6 +119,38 @@ function today() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function toIsoDate(value) {
+  const text = String(value || "").trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const match = text.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})$/);
+  if (!match) return "";
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const year = match[3].length === 2 ? 2000 + Number(match[3]) : Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return "";
+  return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+function formatDateRu(value) {
+  const iso = toIsoDate(value) || (String(value || "").includes("T") ? toIsoDate(String(value).slice(0, 10)) : "");
+  if (!iso) return "";
+  const [year, month, day] = iso.split("-");
+  return `${day}.${month}.${year.slice(-2)}`;
+}
+
+function formatUpdatedAt(value) {
+  if (!value) return "—";
+  return formatDateRu(String(value).slice(0, 10)) || "—";
+}
+
+function maskDateInput(input) {
+  const digits = String(input.value || "").replace(/\D/g, "").slice(0, 6);
+  if (digits.length > 4) input.value = `${digits.slice(0, 2)}.${digits.slice(2, 4)}.${digits.slice(4)}`;
+  else if (digits.length > 2) input.value = `${digits.slice(0, 2)}.${digits.slice(2)}`;
+  else input.value = digits;
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -436,8 +468,8 @@ function renderJournal() {
           ${categories.map((item) => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join("")}
         </select>
       </label>
-      <label>С даты <input id="filterFrom" type="date" value="${escapeHtml(state.filters.from)}"></label>
-      <label>По дату <input id="filterTo" type="date" value="${escapeHtml(state.filters.to)}"></label>
+      <label>С даты <input id="filterFrom" type="text" inputmode="numeric" maxlength="8" placeholder="дд.мм.гг" autocomplete="off" data-date value="${escapeHtml(formatDateRu(state.filters.from))}"></label>
+      <label>По дату <input id="filterTo" type="text" inputmode="numeric" maxlength="8" placeholder="дд.мм.гг" autocomplete="off" data-date value="${escapeHtml(formatDateRu(state.filters.to))}"></label>
     </div>
     <div class="panel">
       <div class="object-head">
@@ -449,7 +481,7 @@ function renderJournal() {
         ${list.map((item) => `<div class="item">
           <div>
             <b>${escapeHtml(objectName(item.objectId))} · ${escapeHtml(item.category)}</b>
-            <div class="muted">${escapeHtml(item.date)} · ${item.kind === "income" ? "Доход" : escapeHtml(item.type)}${item.comment ? " · " + escapeHtml(item.comment) : ""}</div>
+            <div class="muted">${escapeHtml(formatDateRu(item.date))} · ${item.kind === "income" ? "Доход" : escapeHtml(item.type)}${item.comment ? " · " + escapeHtml(item.comment) : ""}</div>
           </div>
           <div>
             <div class="amount ${item.kind === "income" ? "plus" : ""}">${item.kind === "income" ? "+" : "−"}${rub(item.amount)}</div>
@@ -581,7 +613,7 @@ function renderMore() {
       <h3>Установка</h3>
       <p class="muted">На iPhone: Safari → Поделиться → На экран «Домой». На Android: Chrome → Установить приложение.</p>
       <button type="button" class="btn ${installEvent ? "" : "ghost"}" id="installBtn">Установить на телефон</button>
-      <p class="muted" style="margin-top:10px">Обновлено: ${escapeHtml(state.data.updatedAt || "—")}</p>
+      <p class="muted" style="margin-top:10px">Обновлено: ${escapeHtml(formatUpdatedAt(state.data.updatedAt))}</p>
     </div>
   `;
   const typeSelect = $("categoryType");
@@ -625,7 +657,7 @@ function openRecord(kind, record) {
   $("expenseTypeField").hidden = isIncome;
   form.type.required = !isIncome;
   form.recordId.value = record?.id || "";
-  form.date.value = record?.date || today();
+  form.date.value = formatDateRu(record?.date || today());
   form.amount.value = record?.amount || "";
   fillObjectSelect(form.objectId, record?.objectId || state.data.objects[0].id);
   if (!isIncome) fillSelect(form.type, state.data.types, record?.type || state.data.types[0]);
@@ -652,7 +684,7 @@ function downloadExcel() {
     .slice()
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((item) => ({
-      Дата: item.date,
+      Дата: formatDateRu(item.date),
       Объект: objectName(item.objectId),
       Операция: item.kind === "income" ? "Доход" : "Расход",
       Вид: item.kind === "income" ? "Доход" : item.type,
@@ -802,21 +834,42 @@ function bind() {
     if (event.target.id === "filterKind") state.filters.kind = event.target.value;
     if (event.target.id === "filterType") state.filters.type = event.target.value;
     if (event.target.id === "filterCategory") state.filters.category = event.target.value;
-    if (event.target.id === "filterFrom") state.filters.from = event.target.value;
-    if (event.target.id === "filterTo") state.filters.to = event.target.value;
+    if (event.target.id === "filterFrom" || event.target.id === "filterTo") {
+      const raw = event.target.value.trim();
+      const key = event.target.id === "filterFrom" ? "from" : "to";
+      if (!raw) state.filters[key] = "";
+      else {
+        const iso = toIsoDate(raw);
+        if (!iso) {
+          toast("Введите дату в формате дд.мм.гг");
+          renderJournal();
+          return;
+        }
+        state.filters[key] = iso;
+      }
+    }
     if (event.target.id?.startsWith("filter")) renderJournal();
     if (event.target.name === "type" && event.target.form?.id === "expenseForm") {
       fillSelect($("expenseForm").category, categoriesFor(event.target.value));
     }
   });
 
+  document.body.addEventListener("input", (event) => {
+    if (event.target.matches("[data-date]")) maskDateInput(event.target);
+  });
+
   $("expenseForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.target;
     const kind = form.kind.value === "income" ? "income" : "expense";
+    const date = toIsoDate(form.date.value);
+    if (!date) {
+      toast("Введите дату в формате дд.мм.гг");
+      return;
+    }
     const record = {
       id: form.recordId.value || uid(),
-      date: form.date.value,
+      date,
       amount: Number(form.amount.value),
       objectId: form.objectId.value,
       category: form.category.value,
