@@ -1,6 +1,6 @@
 {
-  "revision": 10,
-  "updatedAt": "2026-12-21T06:17:19.313Z",
+  "revision": 11,
+  "updatedAt": "2026-12-21T06:20:03.507Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -88,6 +88,15 @@
       "category": "Работы",
       "comment": "Балконная дверь",
       "type": "Ремонт"
+    },
+    {
+      "id": "50f938f7-b0a5-4cad-b6ce-6371b364e837",
+      "date": "2026-12-01",
+      "amount": 121500,
+      "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
+      "category": "Риелтор",
+      "comment": "",
+      "type": "Покупка"
     }
   ],
   "incomes": [],
