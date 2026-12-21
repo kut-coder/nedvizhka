@@ -151,6 +151,24 @@ function maskDateInput(input) {
   else input.value = digits;
 }
 
+function dateFieldHtml(id, value) {
+  return `<div class="date-field">
+    <input id="${escapeHtml(id)}" type="text" inputmode="numeric" maxlength="8" placeholder="дд.мм.гг" autocomplete="off" data-date value="${escapeHtml(value)}">
+    <span class="date-cal">
+      <button type="button" class="btn icon" tabindex="-1" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <input class="date-native" type="date" data-date-picker aria-label="Открыть календарь">
+    </span>
+  </div>`;
+}
+
+function syncNativeDate(native) {
+  const text = native.closest(".date-field")?.querySelector("[data-date]");
+  if (!text) return;
+  native.value = toIsoDate(text.value) || today();
+}
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -471,8 +489,8 @@ function renderJournal() {
           ${categories.map((item) => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join("")}
         </select>
       </label>
-      <label>С даты <input id="filterFrom" type="text" inputmode="numeric" maxlength="8" placeholder="дд.мм.гг" autocomplete="off" data-date value="${escapeHtml(formatDateRu(state.filters.from))}"></label>
-      <label>По дату <input id="filterTo" type="text" inputmode="numeric" maxlength="8" placeholder="дд.мм.гг" autocomplete="off" data-date value="${escapeHtml(formatDateRu(state.filters.to))}"></label>
+      <label>С даты ${dateFieldHtml("filterFrom", formatDateRu(state.filters.from))}</label>
+      <label>По дату ${dateFieldHtml("filterTo", formatDateRu(state.filters.to))}</label>
     </div>
     <div class="panel">
       <div class="object-head">
@@ -833,7 +851,26 @@ function bind() {
     }
   });
 
+  document.body.addEventListener("pointerdown", (event) => {
+    if (event.target.matches("[data-date-picker]")) syncNativeDate(event.target);
+  }, true);
+
+  document.body.addEventListener("click", (event) => {
+    if (!event.target.matches("[data-date-picker]")) return;
+    const native = event.target;
+    syncNativeDate(native);
+    try { native.showPicker?.(); } catch { /* календарь уже открыт нажатием на поле */ }
+  });
+
   document.body.addEventListener("change", (event) => {
+    if (event.target.matches("[data-date-picker]")) {
+      const text = event.target.closest(".date-field")?.querySelector("[data-date]");
+      if (text) {
+        text.value = formatDateRu(event.target.value);
+        text.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      return;
+    }
     if (event.target.id === "filterObject") state.filters.objectId = event.target.value;
     if (event.target.id === "filterKind") state.filters.kind = event.target.value;
     if (event.target.id === "filterType") state.filters.type = event.target.value;
