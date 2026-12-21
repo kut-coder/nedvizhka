@@ -1,6 +1,6 @@
 {
-  "revision": 6,
-  "updatedAt": "2026-12-21T06:04:51.839Z",
+  "revision": 7,
+  "updatedAt": "2026-12-21T06:06:00.543Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -69,6 +69,15 @@
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
       "category": "Работы",
       "comment": "Замена счетчиков",
+      "type": "Ремонт"
+    },
+    {
+      "id": "69f3edb9-1434-41a8-aba9-15be4960d7ad",
+      "date": "2026-12-14",
+      "amount": 16250,
+      "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
+      "category": "Материалы",
+      "comment": "Счетчик",
       "type": "Ремонт"
     }
   ],
