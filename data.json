@@ -1,6 +1,6 @@
 {
-  "revision": 31,
-  "updatedAt": "2026-12-22T07:50:02.467Z",
+  "revision": 32,
+  "updatedAt": "2026-12-22T10:09:21.211Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -245,6 +245,15 @@
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
       "category": "Работы",
       "comment": "Обои в комнате",
+      "type": "Ремонт"
+    },
+    {
+      "id": "a230a09c-ac97-45de-975f-eb23b5ef23e1",
+      "date": "2026-12-22",
+      "amount": 27640.74,
+      "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
+      "category": "Материалы",
+      "comment": "Электрика",
       "type": "Ремонт"
     }
   ],
