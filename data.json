@@ -1,6 +1,6 @@
 {
-  "revision": 30,
-  "updatedAt": "2026-12-21T06:55:34.485Z",
+  "revision": 31,
+  "updatedAt": "2026-12-22T07:50:02.467Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -236,6 +236,15 @@
       "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
       "category": "Материалы",
       "comment": "Герметики, воск/пола",
+      "type": "Ремонт"
+    },
+    {
+      "id": "9f121473-8603-4c4d-922b-ee224cb4ea08",
+      "date": "2026-12-22",
+      "amount": 20300,
+      "objectId": "0b4877db-2c06-4458-9e14-a3920cb59abd",
+      "category": "Работы",
+      "comment": "Обои в комнате",
       "type": "Ремонт"
     }
   ],
