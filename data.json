@@ -1,6 +1,6 @@
 {
-  "revision": 32,
-  "updatedAt": "2026-12-22T10:09:21.211Z",
+  "revision": 33,
+  "updatedAt": "2026-12-25T06:03:08.084Z",
   "objects": [
     {
       "id": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
@@ -254,6 +254,15 @@
       "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
       "category": "Материалы",
       "comment": "Электрика",
+      "type": "Ремонт"
+    },
+    {
+      "id": "ec4603fb-d295-473b-b48c-fdaa3ceca50f",
+      "date": "2026-12-24",
+      "amount": 70000,
+      "objectId": "34c620a5-e7fd-446c-a8a3-b3b4be0dac1f",
+      "category": "Работы",
+      "comment": "Подключение эл-ва",
       "type": "Ремонт"
     }
   ],
